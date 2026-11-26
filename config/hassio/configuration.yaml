@@ -232,7 +232,7 @@ shell_command:
 # Przenoszenie mp4 do Downloads\!Kamera
   check_downloads_mounted: "test -e /media/downloads/!Kamera/.mounted && echo ok || echo no"
   move_camera_files: >-
-    find /media -maxdepth 1 -type f \( -name "K1_*.mp4" -o -name "K2_*.mp4" -o -name "K3_*.mp4" \) -exec mv -f {} /media/downloads/!Kamera/ \;
+    find /media -maxdepth 1 -type f -name "*_K[123].mp4" -exec mv -f {} /media/downloads/!Kamera/ \;
 
 # HassControl
 group:

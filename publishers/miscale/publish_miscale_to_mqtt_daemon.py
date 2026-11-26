@@ -53,7 +53,9 @@ def format_history_row(p):
         "metabolic_age": f"{p['metabolic_age']:.1f} y" if p["metabolic_age"] else "0 y",
         "avg7": p.get("avg7"),
         "tempo": p.get("tempo"),
-        "lbm": p.get("lbm")
+        "lbm": p.get("lbm"),
+        "skeletal_muscle": p.get("skeletal_muscle"),
+        "bone_mass": p.get("bone_mass")
     }
 
 def format_state_row(p):
