@@ -1,5 +1,5 @@
 - id: '1724313766518'
-  alias: Pokój ON 15:40 - 00:30
+  alias: Pokój ON 15:30 - 00:30
   description: ''
   triggers:
   - type: occupied
@@ -8,10 +8,13 @@
     domain: binary_sensor
     trigger: device
   conditions:
+  - condition: state
+    entity_id: timer.blokada_pokoj
+    state: idle
   - condition: and
     conditions:
     - condition: time
-      after: '15:40:00'
+      after: '15:30:00'
       before: 00:30:00
       weekday:
       - mon
@@ -114,7 +117,7 @@
         message: ' '
   mode: single
 - id: '1724313838302'
-  alias: Przedpokój1 ON 15:40 - 23:00
+  alias: Przedpokój1 ON 15:30 - 23:00
   description: Włącza światło w przedpokoju, gdy jest ruch i odpowiednia pora
   triggers:
   - type: occupied
@@ -123,8 +126,11 @@
     domain: binary_sensor
     trigger: device
   conditions:
+  - condition: state
+    entity_id: timer.blokada_przedpokoj1
+    state: idle
   - condition: time
-    after: '15:40:00'
+    after: '15:30:00'
     before: '23:00:00'
   - condition: state
     entity_id: switch.przedpokoj1_1b
@@ -138,6 +144,7 @@
       entity_id: switch.przedpokoj1_1b
     action: switch.turn_on
     data: {}
+  - delay: 00:00:03
   - target:
       entity_id: input_boolean.przedpokoj1_manual
     action: input_boolean.turn_off
@@ -175,7 +182,7 @@
     data: {}
   mode: single
 - id: '1724313948590'
-  alias: Przedpokój2 ON 15:40 - 23:30 (weekend 03:00)
+  alias: Przedpokój2 ON 15:30 - 23:30 (weekend 03:00)
   description: ''
   triggers:
   - type: occupied
@@ -184,6 +191,9 @@
     domain: binary_sensor
     trigger: device
   conditions:
+  - condition: state
+    entity_id: timer.blokada_przedpokoj2
+    state: idle
   - condition: state
     entity_id: input_boolean.przedpokoj2_manual
     state: 'off'
@@ -196,7 +206,7 @@
   - choose:
     - conditions:
       - condition: time
-        after: '15:40:00'
+        after: '15:30:00'
         before: '23:59:59'
         weekday:
         - fri
@@ -217,7 +227,7 @@
         action: switch.turn_on
     - conditions:
       - condition: time
-        after: '15:40:00'
+        after: '15:30:00'
         before: '23:59:59'
         weekday:
         - sat
@@ -237,7 +247,7 @@
         action: switch.turn_on
     - conditions:
       - condition: time
-        after: '15:40:00'
+        after: '15:30:00'
         before: '23:30:00'
         weekday:
         - mon
@@ -291,7 +301,7 @@
     domain: switch
   mode: single
 - id: '1724314114541'
-  alias: Salon ON 15:40 - 23:00
+  alias: Salon ON 15:30 - 23:00
   description: ''
   triggers:
   - type: occupied
@@ -300,10 +310,13 @@
     domain: binary_sensor
     trigger: device
   conditions:
+  - condition: state
+    entity_id: timer.blokada_salon
+    state: idle
   - condition: and
     conditions:
     - condition: time
-      after: '15:40:00'
+      after: '15:30:00'
       before: '23:00:00'
       weekday:
       - sun
@@ -705,18 +718,6 @@
     - conditions:
       - condition: trigger
         id: arrive
-      - condition: time
-        after: '15:40:00'
-        before: '23:30:00'
-      - condition: template
-        value_template: '{% set acc = state_attr(''device_tracker.xiaomihmi15'', ''gps_accuracy'')
-          %} {{ acc is not none and acc < 100 }}
-
-          '
-      - condition: template
-        value_template: "{% set last = states('input_datetime.last_leave_home') %}
-          {% if last in ('unknown','unavailable','') %}\n  false\n{% else %}\n  {{
-          (as_timestamp(now()) - as_timestamp(last)) > 1200 }}\n{% endif %}\n"
       sequence:
       - delay:
           hours: 0
@@ -730,23 +731,35 @@
         target:
           entity_id: input_boolean.leave_locked
         data: {}
-      - action: notify.send_message
-        metadata: {}
-        target:
-          entity_id: notify.xiaomihmi15
-        data:
-          title: Arrive - Włącz Przedpokój 1 i Pokój
-          message: ' '
-      - action: switch.turn_on
-        target:
-          device_id:
-          - 1ff9b911c0d913696269646267fc72f8
-          - d36e7b1056abfdb139090057df440135
-        data: {}
-      - device_id: 82d438cb58cfac2ce0769bed5bbaa7bf
-        domain: button
-        entity_id: 6845bf109e857b8f1a442f48e047238b
-        type: press
+      - if:
+        - condition: time
+          after: '15:30:00'
+          before: '23:30:00'
+        - condition: template
+          value_template: '{% set acc = state_attr(''device_tracker.xiaomihmi15'',
+            ''gps_accuracy'') %} {{ acc is not none and acc < 100 }}'
+        - condition: template
+          value_template: '{% set last = states(''input_datetime.last_leave_home'')
+            %} {% if last in (''unknown'', ''unavailable'', '''') %}false {% else
+            %}{{ (as_timestamp(now()) - as_timestamp(last)) > 1200 }}{% endif %}'
+        then:
+        - action: notify.send_message
+          metadata: {}
+          target:
+            entity_id: notify.xiaomihmi15
+          data:
+            title: Arrive - Włącz Przedpokój 1 i Pokój
+            message: ' '
+        - action: switch.turn_on
+          target:
+            device_id:
+            - 1ff9b911c0d913696269646267fc72f8
+            - d36e7b1056abfdb139090057df440135
+          data: {}
+        - device_id: 82d438cb58cfac2ce0769bed5bbaa7bf
+          domain: button
+          entity_id: 6845bf109e857b8f1a442f48e047238b
+          type: press
     - conditions:
       - condition: trigger
         id: leave
@@ -905,7 +918,7 @@
         data: {}
   mode: restart
 - id: '1728996583325'
-  alias: Kuchnia ON 15:40 - 06:50 (weekend 04:00)
+  alias: Kuchnia ON 15:30 - 06:50 (weekend 04:00)
   description: ''
   triggers:
   - type: occupied
@@ -914,6 +927,9 @@
     domain: binary_sensor
     trigger: device
   conditions:
+  - condition: state
+    entity_id: timer.blokada_kuchnia
+    state: idle
   - condition: state
     entity_id: input_boolean.kuchnia_manual
     state: 'off'
@@ -933,7 +949,7 @@
   - choose:
     - conditions:
       - condition: time
-        after: '15:40:00'
+        after: '15:30:00'
         before: '23:59:59'
         weekday:
         - fri
@@ -953,7 +969,7 @@
         action: switch.turn_on
     - conditions:
       - condition: time
-        after: '15:40:00'
+        after: '15:30:00'
         before: '23:59:59'
         weekday:
         - sat
@@ -973,7 +989,7 @@
         action: switch.turn_on
     - conditions:
       - condition: time
-        after: '15:40:00'
+        after: '15:30:00'
         before: '23:59:59'
         weekday:
         - mon
@@ -1013,7 +1029,7 @@
   mode: single
 - id: '1728996655938'
   alias: Kuchnia OFF
-  description: ''
+  description: Gasi kuchnię po 2 min bez ruchu, jeśli światło zapalił czujnik
   triggers:
   - type: not_occupied
     device_id: ce4fd20ad6d7ae605142f27d345d2c8b
@@ -1022,35 +1038,24 @@
     trigger: device
     for:
       hours: 0
-      minutes: 0
-      seconds: 35
+      minutes: 2
+      seconds: 0
   conditions:
-  - condition: and
+  - condition: state
+    entity_id: input_boolean.kuchnia_manual
+    state: 'off'
+  - condition: or
     conditions:
-    - condition: or
-      conditions:
-      - condition: device
-        type: is_on
-        device_id: 33ce06e7dbdd679c65eeb79fe0ccf387
-        entity_id: 52eba4a261e17c20798b0f5fa6d2fac3
-        domain: switch
-      - condition: device
-        type: is_on
-        device_id: 33ce06e7dbdd679c65eeb79fe0ccf387
-        entity_id: 9b8c99fd9eef26b1c299eebc82c7bdd1
-        domain: switch
-    - condition: state
-      entity_id: input_boolean.kuchnia_manual
-      state: 'off'
     - condition: device
-      type: is_off
+      type: is_on
       device_id: 33ce06e7dbdd679c65eeb79fe0ccf387
       entity_id: 52eba4a261e17c20798b0f5fa6d2fac3
       domain: switch
-      for:
-        hours: 0
-        minutes: 0
-        seconds: 5
+    - condition: device
+      type: is_on
+      device_id: 33ce06e7dbdd679c65eeb79fe0ccf387
+      entity_id: 9b8c99fd9eef26b1c299eebc82c7bdd1
+      domain: switch
   actions:
   - type: turn_off
     device_id: 33ce06e7dbdd679c65eeb79fe0ccf387
@@ -1109,92 +1114,53 @@
   mode: restart
 - id: '1732705272762'
   alias: Oczyszczacz ON 07:00 / OFF 01:00 i 03:00
-  description: Włącza oczyszczacz o 07:00, wyłącza o 01:00 w nocy przed dniami roboczymi
-    i o 03:00 w nocy przed weekendem, jeśli urządzenia są włączone
+  description: Włącza oczyszczacz o 07:00. Wyłącza oczyszczacz i wiatrak o 01:00 w
+    noce przed dniem roboczym (pn-pt) i o 03:00 w noce przed weekendem (sb-nd).
   triggers:
-  - at: 07:00:00
-    trigger: time
-  - at: 01:00:00
-    trigger: time
-  - at: 03:00:00
-    trigger: time
+  - trigger: time
+    at: 07:00:00
+    id: wlacz
+  - trigger: time
+    at: 01:00:00
+    weekday:
+    - mon
+    - tue
+    - wed
+    - thu
+    - fri
+    id: wylacz
+  - trigger: time
+    at: 03:00:00
+    weekday:
+    - sat
+    - sun
+    id: wylacz
   conditions: []
   actions:
   - choose:
     - conditions:
-      - condition: template
-        value_template: '{{ now().strftime(''%H:%M'') == ''07:00'' }}'
+      - condition: trigger
+        id: wlacz
       - condition: device
         type: is_off
         device_id: f9dd4aa90d12dee6cc181bd7933e2a36
         entity_id: 2306e95d253e7311244b2b71587c3fa1
         domain: fan
       sequence:
-      - data: {}
+      - action: fan.turn_on
+        target:
+          device_id: f9dd4aa90d12dee6cc181bd7933e2a36
+        data: {}
+    - conditions:
+      - condition: trigger
+        id: wylacz
+      sequence:
+      - action: fan.turn_off
         target:
           device_id:
           - f9dd4aa90d12dee6cc181bd7933e2a36
-        action: fan.turn_on
-    - conditions:
-      - condition: template
-        value_template: "{{ now().strftime('%H:%M') == '01:00' and\n   (now() + timedelta(days=1)).weekday()
-          >= 0 and\n   (now() + timedelta(days=1)).weekday() <= 4 }}\n"
-      sequence:
-      - choose:
-        - conditions:
-          - condition: device
-            type: is_on
-            device_id: f9dd4aa90d12dee6cc181bd7933e2a36
-            entity_id: 2306e95d253e7311244b2b71587c3fa1
-            domain: fan
-          sequence:
-          - data: {}
-            target:
-              device_id:
-              - f9dd4aa90d12dee6cc181bd7933e2a36
-            action: fan.turn_off
-        - conditions:
-          - condition: device
-            device_id: a7ad34cd864d362d63128c70dddccbb3
-            domain: fan
-            entity_id: 1ad1a6d0f384dfdfa05f84dc152ab96a
-            type: is_on
-          sequence:
-          - data: {}
-            target:
-              device_id:
-              - a7ad34cd864d362d63128c70dddccbb3
-            action: fan.turn_off
-    - conditions:
-      - condition: template
-        value_template: "{{ now().strftime('%H:%M') == '03:00' and\n   ((now() + timedelta(days=1)).weekday()
-          == 5 or\n    (now() + timedelta(days=1)).weekday() == 6) }}\n"
-      sequence:
-      - choose:
-        - conditions:
-          - condition: device
-            type: is_on
-            device_id: f9dd4aa90d12dee6cc181bd7933e2a36
-            entity_id: 2306e95d253e7311244b2b71587c3fa1
-            domain: fan
-          sequence:
-          - data: {}
-            target:
-              device_id:
-              - f9dd4aa90d12dee6cc181bd7933e2a36
-            action: fan.turn_off
-        - conditions:
-          - condition: device
-            device_id: a7ad34cd864d362d63128c70dddccbb3
-            domain: fan
-            entity_id: 1ad1a6d0f384dfdfa05f84dc152ab96a
-            type: is_on
-          sequence:
-          - data: {}
-            target:
-              device_id:
-              - a7ad34cd864d362d63128c70dddccbb3
-            action: fan.turn_off
+          - a7ad34cd864d362d63128c70dddccbb3
+        data: {}
   mode: single
 - id: '1733605573655'
   alias: Xiaomi + Mspos Bateria 100%
@@ -1659,7 +1625,8 @@
   mode: single
 - id: '1750461812065'
   alias: Kuchnia ON OFF Manual
-  description: Sterowanie input_boolean.kuchnia_manual przez 2 przełączniki
+  description: Sterowanie input_boolean.kuchnia_manual przez 2 przełączniki (tylko
+    ręczne zmiany)
   triggers:
   - id: switch1_on
     device_id: 33ce06e7dbdd679c65eeb79fe0ccf387
@@ -1685,7 +1652,10 @@
     domain: switch
     type: turned_off
     trigger: device
-  conditions: []
+  conditions:
+  - condition: template
+    value_template: "{{ trigger.id in ['switch1_off', 'switch2_off']\n   or trigger.to_state.context.parent_id
+      is none }}"
   actions:
   - choose:
     - conditions:
@@ -2505,10 +2475,34 @@
       - unknown
   actions:
   - choose:
+    - alias: Koniec dnia 23:30 - wyłącz klimę
+      conditions:
+      - condition: trigger
+        id: koniec
+      - condition: not
+        conditions:
+        - condition: state
+          entity_id: climate.klimatyzator
+          state: 'off'
+      sequence:
+      - action: climate.set_hvac_mode
+        target:
+          entity_id: climate.klimatyzator
+        data:
+          hvac_mode: 'off'
+      - action: notify.send_message
+        target:
+          entity_id: notify.xiaomihmi15
+        data:
+          title: "\U0001F319 23:30 - wyłączono KLIMĘ"
+          message: 'Temperatura: {{ states(''sensor.termometr_temperature'') }}°C
+            Wilgotność: {{ states(''sensor.termometr_humidity'') }}%'
     - alias: Retransmisja IR - chłodzi bez efektu
       conditions:
       - condition: trigger
         id: recheck
+      - condition: time
+        before: '23:30:00'
       - condition: state
         entity_id: climate.klimatyzator
         state:
@@ -2720,28 +2714,39 @@
           message: 'Temperatura: {{ states(''sensor.termometr_temperature'') }}°C
             Wilgotność: {{ states(''sensor.termometr_humidity'') }}%'
         enabled: true
-    - alias: Koniec dnia 23:30 - wyłącz klimę
-      conditions:
-      - condition: trigger
-        id: koniec
-      - condition: not
-        conditions:
-        - condition: state
-          entity_id: climate.klimatyzator
-          state: 'off'
-      sequence:
-      - action: climate.set_hvac_mode
-        target:
-          entity_id: climate.klimatyzator
-        data:
-          hvac_mode: 'off'
-      - action: notify.send_message
-        target:
-          entity_id: notify.xiaomihmi15
-        data:
-          title: "\U0001F319 23:30 - wyłączono KLIMĘ"
-          message: 'Temperatura: {{ states(''sensor.termometr_temperature'') }}°C
-            Wilgotność: {{ states(''sensor.termometr_humidity'') }}%'
   mode: queued
   max: 5
   max_exceeded: silent
+- id: blokada_ruchu_po_recznym_zgaszeniu
+  alias: 'Ruch: blokada po ręcznym zgaszeniu'
+  description: Po ręcznym zgaszeniu światła blokuje zapalanie przez czujnik ruchu
+    na 15 s
+  mode: parallel
+  variables:
+    mapa:
+      switch.pokoj: timer.blokada_pokoj
+      switch.salon: timer.blokada_salon
+      switch.przedpokoj1: timer.blokada_przedpokoj1
+      switch.przedpokoj1b: timer.blokada_przedpokoj1
+      switch.przedpokoj2: timer.blokada_przedpokoj2
+      switch.kuchnia_left: timer.blokada_kuchnia
+      switch.kuchnia_right: timer.blokada_kuchnia
+  triggers:
+  - trigger: state
+    entity_id:
+    - switch.pokoj
+    - switch.salon
+    - switch.przedpokoj1
+    - switch.przedpokoj1b
+    - switch.przedpokoj2
+    - switch.kuchnia_left
+    - switch.kuchnia_right
+    from: 'on'
+    to: 'off'
+  conditions:
+  - condition: template
+    value_template: '{{ trigger.to_state.context.parent_id is none }}'
+  actions:
+  - action: timer.start
+    target:
+      entity_id: '{{ mapa[trigger.entity_id] }}'
