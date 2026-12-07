@@ -2052,52 +2052,39 @@
     type: press
   mode: restart
 - id: lazienka_sync_switch_group
-  alias: Łazienka 1-3 ON OFF (ORIG 17.10)
-  description: ''
+  alias: Łazienka 1-3 ON OFF
+  description: Łazienka3 jest głównym włącznikiem, Łazienka1 idzie za nią. Zmiany
+    na Łazienka1 nie są synchronizowane.
   triggers:
-  - entity_id:
-    - switch.lazienka1
-    - switch.lazienka3
+  - trigger: state
+    entity_id: switch.lazienka1
+    from:
+    - 'on'
+    - 'off'
     to:
     - 'on'
     - 'off'
-    trigger: state
-  conditions:
-  - condition: template
-    value_template: "{{ trigger.to_state is not none\n   and trigger.to_state.state
-      in ['on','off']\n   and (trigger.from_state is none or trigger.to_state.state
-      != trigger.from_state.state)\n   and (\n        trigger.to_state.context.parent_id
-      is none\n        or trigger.to_state.context.parent_id != this.context.id\n
-      \      )\n   and not (\n        expand(state_attr('switch.lazienka_1_3', 'entity_id'))\n
-      \       | selectattr('state', 'ne', trigger.to_state.state)\n        | list\n
-      \       | length == 0\n       )\n}}\n"
   actions:
-  - alias: Zmienne pomocnicze
-    variables:
+  - variables:
       desired: '{{ trigger.to_state.state }}'
-      members: '{{ state_attr(''switch.lazienka_1_3'',''entity_id'') }}'
-  - alias: Ustaw stan grupy przełączników
+  - alias: Komenda do Łazienka3 (zawsze, bez sprawdzania)
     action: switch.turn_{{ desired }}
     target:
-      entity_id: switch.lazienka_1_3
-  - alias: Czekaj aż wszystkie członki dogonią
-    wait_template: "{{ expand(members)\n   | selectattr('state','eq', desired)\n   |
-      list\n   | length == (members | count) }}\n"
-    timeout: 00:00:0020
+      entity_id: switch.lazienka3
+  - alias: Czekaj na potwierdzenie
+    wait_template: '{{ is_state(''switch.lazienka3'', desired) }}'
+    timeout: '00:00:01.500'
     continue_on_timeout: true
-    enabled: false
-  - alias: Retry gdy coś nie doszło
-    choose:
-    - conditions:
-      - condition: template
-        value_template: "{{ expand(members)\n   | selectattr('state','ne', desired)\n
-          \  | list\n   | length > 0 }}\n"
-      sequence:
-      - action: switch.turn_{{ desired }}
-        target:
-          entity_id: switch.lazienka_1_3
-  mode: queued
-  max_exceeded: silent
+  - alias: Ponów, jeśli nie doszło, a Łazienka1 nadal ma ten stan
+    if:
+    - condition: template
+      value_template: "{{ not is_state('switch.lazienka3', desired)\n   and is_state('switch.lazienka1',
+        desired) }}"
+    then:
+    - action: switch.turn_{{ desired }}
+      target:
+        entity_id: switch.lazienka3
+  mode: restart
 - id: mama_location_change
   alias: MAMA LOCATION CHANGE
   description: Wysyła powiadomienie, gdy lokalizacja Mamy zmieni się o więcej niż
@@ -2305,6 +2292,16 @@
     - binary_sensor.kamera3_motion
     to:
     - 'on'
+    enabled: false
+  - trigger: occupancy.detected
+    target:
+      device_id: 6a0e20a679995b318aed2b445f08855d
+    options:
+      behavior: each
+      for:
+        hours: 0
+        minutes: 0
+        seconds: 2
   conditions: []
   actions:
   - data:

@@ -2,6 +2,7 @@
 # -*- coding: utf-8 -*-
 
 import os, csv, json, time, sys, paho.mqtt.client as mqtt
+from datetime import date, timedelta
 
 # ===== CONFIG =====
 MQTT_HOST = os.getenv("MQTT_HOST", "192.168.1.41")
@@ -135,26 +136,41 @@ def connect_mqtt():
             time.sleep(30)
 
 def dodaj_trend(parsed_rows):
-    """Średnia krocząca z 7 ostatnich ważeń + tempo w kg/tydzień.
-    parsed_rows są posortowane malejąco, więc liczymy na odwróconej kopii."""
-    chrono = list(reversed(parsed_rows))
-
-    for i, r in enumerate(chrono):
-        okno = [x for x in chrono[max(0, i - 6):i + 1] if x.get("weight")]
-        r["avg7"] = round(sum(x["weight"] for x in okno) / len(okno), 2) \
-                    if len(okno) >= 3 else None
-
-    for i, r in enumerate(chrono):
-        r["tempo"] = None
-        if r["avg7"] is None or i < 7:
+    """avg7 i tempo liczone per DZIEŃ, nie per ważenie.
+    Reprezentant dnia = pierwsze ważenie danego dnia (najbardziej powtarzalne)."""
+    # 1) jeden pomiar na dzień
+    dzien = {}
+    for r in parsed_rows:
+        if not r.get("weight"):
             continue
-        prev = chrono[i - 7]
-        if prev.get("avg7") is None:
+        d = date.fromtimestamp(r["ts"])
+        if d not in dzien or r["ts"] < dzien[d]["ts"]:
+            dzien[d] = r
+
+    # 2) avg7 = średnia z dni [d-6 .. d], min. 3 dni z pomiarem
+    avg = {}
+    for d in dzien:
+        okno = [dzien[d - timedelta(days=k)]["weight"]
+                for k in range(7) if (d - timedelta(days=k)) in dzien]
+        avg[d] = round(sum(okno) / len(okno), 2) if len(okno) >= 3 else None
+
+    # 3) tempo = zmiana avg7 względem dnia sprzed ~tygodnia (preferowane dokładnie 7 dni)
+    tempo = {}
+    for d in dzien:
+        tempo[d] = None
+        if avg[d] is None:
             continue
-        dni = (r["ts"] - prev["ts"]) / 86400.0
-        if dni < 3 or dni > 21:
-            continue          # zbyt gęsto lub zbyt rzadko, żeby coś znaczyło
-        r["tempo"] = round((r["avg7"] - prev["avg7"]) / dni * 7, 2)
+        for k in (7, 6, 8, 5, 9, 10):
+            p = d - timedelta(days=k)
+            if avg.get(p) is not None:
+                tempo[d] = round((avg[d] - avg[p]) / k * 7, 2)
+                break
+
+    # 4) wszystkie wiersze danego dnia dostają te same wartości
+    for r in parsed_rows:
+        d = date.fromtimestamp(r["ts"])
+        r["avg7"] = avg.get(d)
+        r["tempo"] = tempo.get(d)
 
 def main():
     client = connect_mqtt()
