@@ -1,24 +1,39 @@
 #!/bin/sh
 LIST="/root/vpn-domains.list"
 SET_NAME="vpn_selective"
-FW_PATH="4#inet#fw4#$SET_NAME"
+AGH_UP="/etc/adguardhome/upstreams.txt"
 
 [ ! -f "$LIST" ] && exit 1
 
-# Wymuszenie istnienia zestawu w firewallu
 nft add set inet fw4 $SET_NAME "{ type ipv4_addr; flags interval; }" 2>/dev/null
 nft flush set inet fw4 $SET_NAME
 
-uci set dhcp.@dnsmasq[0].nftset=""
-for domain in $(cat "$LIST" | tr -d '\r'); do
+# stare, ignorowane wpisy
+uci -q delete dhcp.@dnsmasq[0].nftset
+# sekcja ipset, ktora rozumie /etc/init.d/dnsmasq -> --nftset=/dom1/dom2/4#inet#fw4#vpn_selective
+uci -q delete dhcp.vpnsel
+uci set dhcp.vpnsel=ipset
+uci add_list dhcp.vpnsel.name="$SET_NAME"
+uci set dhcp.vpnsel.table='fw4'
+uci set dhcp.vpnsel.table_family='inet'
+
+for domain in $(tr -d '\r' < "$LIST"); do
     [ -z "$domain" ] && continue
-    uci add_list dhcp.@dnsmasq[0].nftset="$domain/$FW_PATH"
-    
+    uci add_list dhcp.vpnsel.domain="$domain"
     ips=$(nslookup "$domain" 1.1.1.1 2>/dev/null | grep 'Address' | grep -v '1.1.1.1' | awk '{print $NF}')
     for ip in $ips; do
-        [ -n "$ip" ] && nft add element inet fw4 $SET_NAME { "$ip" } 2>/dev/null
+        nft add element inet fw4 $SET_NAME { "$ip" } 2>/dev/null
     done
 done
-
 uci commit dhcp
 /etc/init.d/dnsmasq restart
+
+# AdGuard: domeny z listy -> dnsmasq (wypelnia nftset), reszta -> DoH
+DOMS=$(grep -v '^[[:space:]]*$' "$LIST" | tr -d '\r' | tr '\n' '/')
+{
+  echo "https://cloudflare-dns.com/dns-query"
+  echo "https://dns.google/dns-query"
+  [ -n "$DOMS" ] && echo "[/$DOMS]192.168.1.1:54"
+} > "$AGH_UP"
+/etc/init.d/adguardhome running && /etc/init.d/adguardhome restart || /etc/init.d/adguardhome start
+for i in $(seq 1 60); do nslookup google.com 127.0.0.1 >/dev/null 2>&1 && break; sleep 2; done

@@ -1,0 +1,7 @@
+#!/bin/sh
+UA='Mozilla/5.0 (Windows NT 10.0; Win64; x64)'
+U=$(curl -s -A "$UA" https://www.raiplay.it/dirette/rai1.json | grep -oE 'https?://mediapolis\.rai\.it/relinker/relinkerServlet\.htm\?cont=[A-Za-z0-9]+' | head -1)
+[ -z "$U" ] && { echo "Brak linku Rai 1"; exit 1; }
+curl -s --interface PROTON https://ipinfo.io/json | grep -E '"ip"|"org"'
+R=$(curl -s -A "$UA" --interface PROTON "$U&output=64" | grep -A1 'type="content"' | tail -1)
+echo "$R" | grep -q video_no_available && echo "RAI: BLOKADA" || echo "RAI: OK -> $R"

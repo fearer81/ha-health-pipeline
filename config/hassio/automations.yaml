@@ -1,5 +1,5 @@
 - id: '1724313766518'
-  alias: Pokój ON 15:30 - 00:30
+  alias: Pokój ON 15:23 - 00:30
   description: ''
   triggers:
   - type: occupied
@@ -14,7 +14,7 @@
   - condition: and
     conditions:
     - condition: time
-      after: '15:30:00'
+      after: '15:23:00'
       before: 00:30:00
       weekday:
       - mon
@@ -117,7 +117,7 @@
         message: ' '
   mode: single
 - id: '1724313838302'
-  alias: Przedpokój1 ON 15:30 - 23:00
+  alias: Przedpokój1 ON 15:23 - 23:00
   description: Włącza światło w przedpokoju, gdy jest ruch i odpowiednia pora
   triggers:
   - type: occupied
@@ -130,7 +130,7 @@
     entity_id: timer.blokada_przedpokoj1
     state: idle
   - condition: time
-    after: '15:30:00'
+    after: '15:23:00'
     before: '23:00:00'
   - condition: state
     entity_id: switch.przedpokoj1_1b
@@ -182,7 +182,7 @@
     data: {}
   mode: single
 - id: '1724313948590'
-  alias: Przedpokój2 ON 15:30 - 23:30 (weekend 03:00)
+  alias: Przedpokój2 ON 15:23 - 23:30 (weekend 03:00)
   description: ''
   triggers:
   - type: occupied
@@ -206,7 +206,7 @@
   - choose:
     - conditions:
       - condition: time
-        after: '15:30:00'
+        after: '15:23:00'
         before: '23:59:59'
         weekday:
         - fri
@@ -227,7 +227,7 @@
         action: switch.turn_on
     - conditions:
       - condition: time
-        after: '15:30:00'
+        after: '15:23:00'
         before: '23:59:59'
         weekday:
         - sat
@@ -247,7 +247,7 @@
         action: switch.turn_on
     - conditions:
       - condition: time
-        after: '15:30:00'
+        after: '15:23:00'
         before: '23:30:00'
         weekday:
         - mon
@@ -301,7 +301,7 @@
     domain: switch
   mode: single
 - id: '1724314114541'
-  alias: Salon ON 15:30 - 23:00
+  alias: Salon ON 15:23 - 23:00
   description: ''
   triggers:
   - type: occupied
@@ -316,7 +316,7 @@
   - condition: and
     conditions:
     - condition: time
-      after: '15:30:00'
+      after: '15:23:00'
       before: '23:00:00'
       weekday:
       - sun
@@ -636,12 +636,15 @@
   alias: Kamera REC2
   description: Zapis lokalnie na HA
   triggers:
-  - trigger: state
-    entity_id:
-    - binary_sensor.kamera2_motion
-    to:
-    - 'on'
-    enabled: true
+  - trigger: occupancy.detected
+    target:
+      device_id: ce4fd20ad6d7ae605142f27d345d2c8b
+    options:
+      behavior: each
+      for:
+        hours: 0
+        minutes: 0
+        seconds: 5
   conditions: []
   actions:
   - data:
@@ -733,7 +736,7 @@
         data: {}
       - if:
         - condition: time
-          after: '15:30:00'
+          after: '15:23:00'
           before: '23:30:00'
         - condition: template
           value_template: '{% set acc = state_attr(''device_tracker.xiaomihmi15'',
@@ -918,7 +921,7 @@
         data: {}
   mode: restart
 - id: '1728996583325'
-  alias: Kuchnia ON 15:30 - 06:50 (weekend 04:00)
+  alias: Kuchnia ON 15:23 - 06:50 (weekend 04:00)
   description: ''
   triggers:
   - type: occupied
@@ -949,7 +952,7 @@
   - choose:
     - conditions:
       - condition: time
-        after: '15:30:00'
+        after: '15:23:00'
         before: '23:59:59'
         weekday:
         - fri
@@ -969,7 +972,7 @@
         action: switch.turn_on
     - conditions:
       - condition: time
-        after: '15:30:00'
+        after: '15:23:00'
         before: '23:59:59'
         weekday:
         - sat
@@ -989,7 +992,7 @@
         action: switch.turn_on
     - conditions:
       - condition: time
-        after: '15:30:00'
+        after: '15:23:00'
         before: '23:59:59'
         weekday:
         - mon
@@ -1829,11 +1832,15 @@
   alias: Kamera REC
   description: Zapis lokalnie na HA
   triggers:
-  - trigger: state
-    entity_id:
-    - binary_sensor.kamera_motion
-    to:
-    - 'on'
+  - trigger: occupancy.detected
+    target:
+      device_id: 499116c5d163d2646cf98ddcde70d6e7
+    options:
+      behavior: each
+      for:
+        hours: 0
+        minutes: 0
+        seconds: 5
   conditions: []
   actions:
   - data:
@@ -2033,7 +2040,7 @@
   conditions: []
   actions:
   - delay:
-      hours: 4
+      hours: 1
       minutes: 30
       seconds: 0
       milliseconds: 0
@@ -2148,7 +2155,8 @@
   mode: single
 - id: vpn_refresh_on_toggle
   alias: 'VPN: Odświeżanie statusu po zmianie'
-  description: Wymusza odświeżenie sensora statusu po przełączeniu VPN
+  description: Odświeża status VPN po przełączeniu (z opóźnieniem na restart AdGuarda
+    i zestawienie tunelu)
   triggers:
   - entity_id:
     - switch.vpn_dom_global_2
@@ -2156,12 +2164,10 @@
     - switch.vpn_dostawca_p_w_2
     trigger: state
   actions:
+  - delay: 00:00:45
   - action: homeassistant.update_entity
     target:
       entity_id: sensor.vpn_status_serwer_2
-    data:
-      entity_id:
-      - sensor.vpn_status_serwer_2
   mode: restart
 - id: vpn_sync_file_list
   alias: 'VPN: Synchronizuj listę plików'
@@ -2287,12 +2293,6 @@
   alias: Kamera REC3
   description: Zapis lokalnie na HA
   triggers:
-  - trigger: state
-    entity_id:
-    - binary_sensor.kamera3_motion
-    to:
-    - 'on'
-    enabled: false
   - trigger: occupancy.detected
     target:
       device_id: 6a0e20a679995b318aed2b445f08855d
@@ -2301,7 +2301,7 @@
       for:
         hours: 0
         minutes: 0
-        seconds: 2
+        seconds: 5
   conditions: []
   actions:
   - data:

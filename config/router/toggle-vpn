@@ -29,8 +29,12 @@ clean_rules() {
         while $IP rule del priority $prio 2>/dev/null; do :; done
     done
     $IP route flush table $TABLE 2>/dev/null
-    $NFT delete rule inet fw4 mangle_prerouting ip daddr @vpn_selective counter meta mark set $MARK 2>/dev/null
-    $NFT delete rule inet fw4 forward tcp flags syn tcp option maxseg size set rt mtu 2>/dev/null
+    for h in $($NFT -a list chain inet fw4 mangle_prerouting 2>/dev/null | grep '@vpn_selective' | awk '{print $NF}'); do
+        $NFT delete rule inet fw4 mangle_prerouting handle $h
+    done
+    for h in $($NFT -a list chain inet fw4 forward 2>/dev/null | grep 'maxseg size set rt mtu' | awk '{print $NF}'); do
+        $NFT delete rule inet fw4 forward handle $h
+    done
 }
 
 case "$1" in
