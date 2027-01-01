@@ -214,6 +214,10 @@ input_boolean:
   vpn_sync_active:
     name: "Blokada aktualizacji listy VPN"
     initial: off
+  kamera1_rec:
+    name: "Kamera1 nagrywa"
+    initial: off
+    icon: mdi:record-rec
     
 input_select:
   vpn_countries:
@@ -231,8 +235,11 @@ shell_command:
 
 # Przenoszenie mp4 do Downloads\!Kamera
   check_downloads_mounted: "test -e /media/downloads/!Kamera/.mounted && echo ok || echo no"
-  move_camera_files: >-
-    find /media -maxdepth 1 -type f -name "*_K[123].mp4" -exec mv -f {} /media/downloads/!Kamera/ \;
+  move_camera_files: "sh /config/shell/move_cam.sh >/dev/null 2>&1 &"
+
+# Kamera1 - nagrywanie START / STOP
+  rec_k1_start: "sh /config/shell/rec_k1_start.sh"
+  rec_k1_stop: "sh /config/shell/rec_k1_stop.sh >/dev/null 2>&1 &"
 
 # HassControl
 group:

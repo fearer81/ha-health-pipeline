@@ -1,5 +1,5 @@
 - id: '1724313766518'
-  alias: Pokój ON 15:23 - 00:30
+  alias: Pokój ON 15:20 - 00:30
   description: ''
   triggers:
   - type: occupied
@@ -14,7 +14,7 @@
   - condition: and
     conditions:
     - condition: time
-      after: '15:23:00'
+      after: '15:20:00'
       before: 00:30:00
       weekday:
       - mon
@@ -117,7 +117,7 @@
         message: ' '
   mode: single
 - id: '1724313838302'
-  alias: Przedpokój1 ON 15:23 - 23:00
+  alias: Przedpokój1 ON 15:20 - 23:00
   description: Włącza światło w przedpokoju, gdy jest ruch i odpowiednia pora
   triggers:
   - type: occupied
@@ -130,7 +130,7 @@
     entity_id: timer.blokada_przedpokoj1
     state: idle
   - condition: time
-    after: '15:23:00'
+    after: '15:20:00'
     before: '23:00:00'
   - condition: state
     entity_id: switch.przedpokoj1_1b
@@ -182,7 +182,7 @@
     data: {}
   mode: single
 - id: '1724313948590'
-  alias: Przedpokój2 ON 15:23 - 23:30 (weekend 03:00)
+  alias: Przedpokój2 ON 15:20 - 23:30 (weekend 03:00)
   description: ''
   triggers:
   - type: occupied
@@ -206,7 +206,7 @@
   - choose:
     - conditions:
       - condition: time
-        after: '15:23:00'
+        after: '15:20:00'
         before: '23:59:59'
         weekday:
         - fri
@@ -227,7 +227,7 @@
         action: switch.turn_on
     - conditions:
       - condition: time
-        after: '15:23:00'
+        after: '15:20:00'
         before: '23:59:59'
         weekday:
         - sat
@@ -247,7 +247,7 @@
         action: switch.turn_on
     - conditions:
       - condition: time
-        after: '15:23:00'
+        after: '15:20:00'
         before: '23:30:00'
         weekday:
         - mon
@@ -301,14 +301,16 @@
     domain: switch
   mode: single
 - id: '1724314114541'
-  alias: Salon ON 15:23 - 23:00
+  alias: Salon ON 15:20 - 23:00
   description: ''
   triggers:
-  - type: occupied
-    device_id: 499116c5d163d2646cf98ddcde70d6e7
-    entity_id: 367cb132a5b2ae6905eebbc7b1867ff4
-    domain: binary_sensor
-    trigger: device
+  - trigger: occupancy.detected
+    target:
+      device_id:
+      - cac0229b09821cd620085e4673733322
+    options:
+      for: 00:00:00
+      behavior: each
   conditions:
   - condition: state
     entity_id: timer.blokada_salon
@@ -316,7 +318,7 @@
   - condition: and
     conditions:
     - condition: time
-      after: '15:23:00'
+      after: '15:20:00'
       before: '23:00:00'
       weekday:
       - sun
@@ -355,15 +357,16 @@
   alias: Salon OFF
   description: ''
   triggers:
-  - type: not_occupied
-    device_id: 499116c5d163d2646cf98ddcde70d6e7
-    entity_id: 367cb132a5b2ae6905eebbc7b1867ff4
-    domain: binary_sensor
-    for:
-      hours: 0
-      minutes: 6
-      seconds: 45
-    trigger: device
+  - trigger: occupancy.cleared
+    target:
+      device_id:
+      - cac0229b09821cd620085e4673733322
+    options:
+      for:
+        hours: 0
+        minutes: 6
+        seconds: 45
+      behavior: each
   conditions:
   - condition: and
     conditions:
@@ -384,11 +387,18 @@
     data:
       title: Salon OFF 15s
   - if:
-    - condition: device
-      device_id: 8a6a0f30da0585ea5d9c83733084551d
-      domain: media_player
-      entity_id: 92eb0d8002c30b04355ff5c7aa987dea
-      type: is_on
+    - condition: or
+      conditions:
+      - condition: device
+        device_id: 8a6a0f30da0585ea5d9c83733084551d
+        domain: media_player
+        entity_id: 92eb0d8002c30b04355ff5c7aa987dea
+        type: is_playing
+      - condition: device
+        device_id: 8a6a0f30da0585ea5d9c83733084551d
+        domain: media_player
+        entity_id: 92eb0d8002c30b04355ff5c7aa987dea
+        type: is_on
     then:
     - action: notify.oled65g33la
       metadata: {}
@@ -400,15 +410,16 @@
       seconds: 15
       milliseconds: 0
   - if:
-    - type: is_not_occupied
-      condition: device
-      device_id: 499116c5d163d2646cf98ddcde70d6e7
-      entity_id: 367cb132a5b2ae6905eebbc7b1867ff4
-      domain: binary_sensor
-      for:
-        hours: 0
-        minutes: 6
-        seconds: 45
+    - condition: occupancy.is_not_detected
+      target:
+        device_id:
+        - cac0229b09821cd620085e4673733322
+      options:
+        for:
+          hours: 0
+          minutes: 6
+          seconds: 45
+        behavior: any
     then:
     - action: html5.send_message
       metadata: {}
@@ -418,11 +429,18 @@
       data:
         title: 'Salon OFF '
     - if:
-      - condition: device
-        device_id: 8a6a0f30da0585ea5d9c83733084551d
-        domain: media_player
-        entity_id: 92eb0d8002c30b04355ff5c7aa987dea
-        type: is_on
+      - condition: or
+        conditions:
+        - condition: device
+          device_id: 8a6a0f30da0585ea5d9c83733084551d
+          domain: media_player
+          entity_id: 92eb0d8002c30b04355ff5c7aa987dea
+          type: is_playing
+        - condition: device
+          device_id: 8a6a0f30da0585ea5d9c83733084551d
+          domain: media_player
+          entity_id: 92eb0d8002c30b04355ff5c7aa987dea
+          type: is_on
       then:
       - action: notify.oled65g33la
         metadata: {}
@@ -441,11 +459,18 @@
       data:
         title: Salon will stay ON
     - if:
-      - condition: device
-        device_id: 8a6a0f30da0585ea5d9c83733084551d
-        domain: media_player
-        entity_id: 92eb0d8002c30b04355ff5c7aa987dea
-        type: is_on
+      - condition: or
+        conditions:
+        - condition: device
+          device_id: 8a6a0f30da0585ea5d9c83733084551d
+          domain: media_player
+          entity_id: 92eb0d8002c30b04355ff5c7aa987dea
+          type: is_playing
+        - condition: device
+          device_id: 8a6a0f30da0585ea5d9c83733084551d
+          domain: media_player
+          entity_id: 92eb0d8002c30b04355ff5c7aa987dea
+          type: is_on
       then:
       - action: notify.oled65g33la
         metadata: {}
@@ -736,7 +761,7 @@
         data: {}
       - if:
         - condition: time
-          after: '15:23:00'
+          after: '15:20:00'
           before: '23:30:00'
         - condition: template
           value_template: '{% set acc = state_attr(''device_tracker.xiaomihmi15'',
@@ -921,7 +946,7 @@
         data: {}
   mode: restart
 - id: '1728996583325'
-  alias: Kuchnia ON 15:23 - 06:50 (weekend 04:00)
+  alias: Kuchnia ON 15:20 - 06:50 (weekend 04:00)
   description: ''
   triggers:
   - type: occupied
@@ -952,7 +977,7 @@
   - choose:
     - conditions:
       - condition: time
-        after: '15:23:00'
+        after: '15:20:00'
         before: '23:59:59'
         weekday:
         - fri
@@ -972,7 +997,7 @@
         action: switch.turn_on
     - conditions:
       - condition: time
-        after: '15:23:00'
+        after: '15:20:00'
         before: '23:59:59'
         weekday:
         - sat
@@ -992,7 +1017,7 @@
         action: switch.turn_on
     - conditions:
       - condition: time
-        after: '15:23:00'
+        after: '15:20:00'
         before: '23:59:59'
         weekday:
         - mon
@@ -1321,7 +1346,7 @@
     data: {}
   mode: single
 - id: '1734120016994'
-  alias: Kuchnia OF 10m
+  alias: Kuchnia OF 30m
   description: ''
   triggers:
   - type: not_occupied
@@ -1331,7 +1356,7 @@
     trigger: device
     for:
       hours: 0
-      minutes: 10
+      minutes: 30
       seconds: 0
   conditions:
   - condition: and
@@ -1413,15 +1438,16 @@
   alias: Salon OF 10m
   description: ''
   triggers:
-  - type: not_occupied
-    device_id: 499116c5d163d2646cf98ddcde70d6e7
-    entity_id: 367cb132a5b2ae6905eebbc7b1867ff4
-    domain: binary_sensor
-    trigger: device
-    for:
-      hours: 0
-      minutes: 10
-      seconds: 0
+  - trigger: occupancy.cleared
+    target:
+      device_id:
+      - cac0229b09821cd620085e4673733322
+    options:
+      for:
+        hours: 0
+        minutes: 10
+        seconds: 0
+      behavior: each
   conditions:
   - condition: and
     conditions:
@@ -1834,7 +1860,8 @@
   triggers:
   - trigger: occupancy.detected
     target:
-      device_id: 499116c5d163d2646cf98ddcde70d6e7
+      device_id:
+      - cac0229b09821cd620085e4673733322
     options:
       behavior: each
       for:

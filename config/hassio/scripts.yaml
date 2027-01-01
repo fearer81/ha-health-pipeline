@@ -653,3 +653,32 @@ klimatyzator_wyslij_ponownie:
             fan_mode: '{{ went }}'
           enabled: true
       - delay: 00:00:03
+kamera1_rec_start:
+  alias: Kamera1 REC start
+  icon: mdi:record-rec
+  mode: single
+  sequence:
+    - action: shell_command.rec_k1_start
+      response_variable: wynik
+    - if:
+        - condition: template
+          value_template: "{{ wynik.stdout | trim == 'ok' }}"
+      then:
+        - action: input_boolean.turn_on
+          target:
+            entity_id: input_boolean.kamera1_rec
+      else:
+        - action: persistent_notification.create
+          data:
+            title: Kamera1 REC
+            message: "Nagrywanie nie ruszyło: {{ wynik.stdout }} {{ wynik.stderr }}"
+
+kamera1_rec_stop:
+  alias: Kamera1 REC stop
+  icon: mdi:stop
+  mode: single
+  sequence:
+    - action: shell_command.rec_k1_stop
+    - action: input_boolean.turn_off
+      target:
+        entity_id: input_boolean.kamera1_rec
