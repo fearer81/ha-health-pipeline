@@ -1,5 +1,5 @@
 - id: '1724313766518'
-  alias: Pokój ON 15:20 - 00:30
+  alias: Pokój ON 15:43 - 00:30
   description: ''
   triggers:
   - type: occupied
@@ -14,7 +14,7 @@
   - condition: and
     conditions:
     - condition: time
-      after: '15:20:00'
+      after: '15:43:00'
       before: 00:30:00
       weekday:
       - mon
@@ -117,7 +117,7 @@
         message: ' '
   mode: single
 - id: '1724313838302'
-  alias: Przedpokój1 ON 15:20 - 23:00
+  alias: Przedpokój1 ON 15:43 - 23:00
   description: Włącza światło w przedpokoju, gdy jest ruch i odpowiednia pora
   triggers:
   - type: occupied
@@ -130,7 +130,7 @@
     entity_id: timer.blokada_przedpokoj1
     state: idle
   - condition: time
-    after: '15:20:00'
+    after: '15:43:00'
     before: '23:00:00'
   - condition: state
     entity_id: switch.przedpokoj1_1b
@@ -182,7 +182,7 @@
     data: {}
   mode: single
 - id: '1724313948590'
-  alias: Przedpokój2 ON 15:20 - 23:30 (weekend 03:00)
+  alias: Przedpokój2 ON 15:43 - 23:30 (weekend 03:00)
   description: ''
   triggers:
   - type: occupied
@@ -206,7 +206,7 @@
   - choose:
     - conditions:
       - condition: time
-        after: '15:20:00'
+        after: '15:43:00'
         before: '23:59:59'
         weekday:
         - fri
@@ -227,7 +227,7 @@
         action: switch.turn_on
     - conditions:
       - condition: time
-        after: '15:20:00'
+        after: '15:43:00'
         before: '23:59:59'
         weekday:
         - sat
@@ -247,7 +247,7 @@
         action: switch.turn_on
     - conditions:
       - condition: time
-        after: '15:20:00'
+        after: '15:43:00'
         before: '23:30:00'
         weekday:
         - mon
@@ -301,7 +301,7 @@
     domain: switch
   mode: single
 - id: '1724314114541'
-  alias: Salon ON 15:20 - 23:00
+  alias: Salon ON 15:43 - 23:00
   description: ''
   triggers:
   - trigger: occupancy.detected
@@ -318,7 +318,7 @@
   - condition: and
     conditions:
     - condition: time
-      after: '15:20:00'
+      after: '15:43:00'
       before: '23:00:00'
       weekday:
       - sun
@@ -663,7 +663,7 @@
   triggers:
   - trigger: occupancy.detected
     target:
-      device_id: ce4fd20ad6d7ae605142f27d345d2c8b
+      entity_id: binary_sensor.kuchnia_obecnosc
     options:
       behavior: each
       for:
@@ -761,7 +761,7 @@
         data: {}
       - if:
         - condition: time
-          after: '15:20:00'
+          after: '15:43:00'
           before: '23:30:00'
         - condition: template
           value_template: '{% set acc = state_attr(''device_tracker.xiaomihmi15'',
@@ -946,14 +946,13 @@
         data: {}
   mode: restart
 - id: '1728996583325'
-  alias: Kuchnia ON 15:20 - 06:50 (weekend 04:00)
+  alias: Kuchnia ON 15:43 - 06:50 (weekend 04:00)
   description: ''
   triggers:
-  - type: occupied
-    device_id: ce4fd20ad6d7ae605142f27d345d2c8b
-    entity_id: a0ee0b90899607043991272bc0f0c2e8
-    domain: binary_sensor
-    trigger: device
+  - trigger: state
+    entity_id: binary_sensor.kuchnia_obecnosc
+    from: 'off'
+    to: 'on'
   conditions:
   - condition: state
     entity_id: timer.blokada_kuchnia
@@ -977,7 +976,7 @@
   - choose:
     - conditions:
       - condition: time
-        after: '15:20:00'
+        after: '15:43:00'
         before: '23:59:59'
         weekday:
         - fri
@@ -997,7 +996,7 @@
         action: switch.turn_on
     - conditions:
       - condition: time
-        after: '15:20:00'
+        after: '15:43:00'
         before: '23:59:59'
         weekday:
         - sat
@@ -1017,7 +1016,7 @@
         action: switch.turn_on
     - conditions:
       - condition: time
-        after: '15:20:00'
+        after: '15:43:00'
         before: '23:59:59'
         weekday:
         - mon
@@ -1059,15 +1058,10 @@
   alias: Kuchnia OFF
   description: Gasi kuchnię po 2 min bez ruchu, jeśli światło zapalił czujnik
   triggers:
-  - type: not_occupied
-    device_id: ce4fd20ad6d7ae605142f27d345d2c8b
-    entity_id: a0ee0b90899607043991272bc0f0c2e8
-    domain: binary_sensor
-    trigger: device
-    for:
-      hours: 0
-      minutes: 2
-      seconds: 0
+  - trigger: state
+    entity_id: binary_sensor.kuchnia_obecnosc
+    to: 'off'
+    for: 00:02:00
   conditions:
   - condition: state
     entity_id: input_boolean.kuchnia_manual
@@ -1349,15 +1343,10 @@
   alias: Kuchnia OF 30m
   description: ''
   triggers:
-  - type: not_occupied
-    device_id: ce4fd20ad6d7ae605142f27d345d2c8b
-    entity_id: a0ee0b90899607043991272bc0f0c2e8
-    domain: binary_sensor
-    trigger: device
-    for:
-      hours: 0
-      minutes: 30
-      seconds: 0
+  - trigger: state
+    entity_id: binary_sensor.kuchnia_obecnosc
+    to: 'off'
+    for: 00:30:00
   conditions:
   - condition: and
     conditions:
@@ -1921,6 +1910,10 @@
   - data:
       topic: zigbee2mqtt/bridge/request/device/interview
       payload: '{"id":"Czujnik_Kuchnia"}'
+    action: mqtt.publish
+  - data:
+      topic: zigbee2mqtt/bridge/request/device/interview
+      payload: '{"id":"Czujnik_Kuchnia2"}'
     action: mqtt.publish
   - data:
       topic: zigbee2mqtt/bridge/request/device/interview
@@ -2774,3 +2767,34 @@
   - action: timer.start
     target:
       entity_id: '{{ mapa[trigger.entity_id] }}'
+- id: kuchnia_kontrola_czujnikow
+  alias: Kuchnia - kontrola czujników
+  description: Zawieszony lub milczący czujnik ruchu
+  triggers:
+  - trigger: state
+    id: zawieszony
+    entity_id:
+    - binary_sensor.czujnik_kuchnia_occupancy
+    - binary_sensor.czujnik_kuchnia2_occupancy
+    to: 'on'
+    for: 02:00:00
+  - trigger: time
+    id: milczy
+    at: '20:00:00'
+  conditions:
+  - condition: template
+    value_template: '{{ trigger.id == ''zawieszony'' or stare | length == 1 }}'
+  actions:
+  - action: notify.send_message
+    target:
+      entity_id: notify.xiaomihmi15
+    data:
+      title: Kuchnia - sprawdź czujnik
+      message: '{% if trigger.id == ''zawieszony'' %}{{ trigger.to_state.name }}:
+        ruch non stop od 2 h {% else %}{{ stare | join('', '') }}: brak zmian od 24
+        h, drugi działa{% endif %}'
+  variables:
+    stare: "{{ expand('binary_sensor.czujnik_kuchnia_occupancy',\n          'binary_sensor.czujnik_kuchnia2_occupancy')\n
+      \  | selectattr('last_changed', 'lt', now() - timedelta(hours=24))\n   | map(attribute='name')
+      | list }}"
+  mode: single
